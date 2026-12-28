@@ -36,6 +36,32 @@ describe('N8AO', () => {
     await React.act(async () => root.render(null))
   })
 
+  it('keeps the quality preset when another prop changes, and drops it when quality is removed', async () => {
+    const ref = React.createRef<any>()
+
+    const render = (intensity: number, quality?: 'ultra') =>
+      root.render(
+        <EffectComposer>
+          <N8AO ref={ref} intensity={intensity} quality={quality} />
+        </EffectComposer>
+      )
+
+    await React.act(async () => render(1, 'ultra'))
+    await flush()
+    const ultra = { aoSamples: 64, denoiseSamples: 16, denoiseRadius: 6 }
+    expect(ref.current.configuration).toMatchObject(ultra)
+
+    await React.act(async () => render(2, 'ultra'))
+    await flush()
+    expect(ref.current.configuration).toMatchObject({ intensity: 2, ...ultra })
+
+    await React.act(async () => render(2))
+    await flush()
+    expect(ref.current.configuration).toMatchObject({ aoSamples: 16, denoiseSamples: 4, denoiseRadius: 12 })
+
+    await React.act(async () => root.render(null))
+  })
+
   it('toggles enabled without reconstructing the pass', async () => {
     const ref = React.createRef<any>()
 

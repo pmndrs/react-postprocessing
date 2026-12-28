@@ -64,9 +64,10 @@ export function N8AO({
       aoRadius,
       distanceFalloff,
       intensity,
-      aoSamples,
-      denoiseSamples,
-      denoiseRadius,
+      // quality sets these, undefined leaves them alone
+      aoSamples: quality ? undefined : aoSamples,
+      denoiseSamples: quality ? undefined : denoiseSamples,
+      denoiseRadius: quality ? undefined : denoiseRadius,
       screenSpaceRadius,
       renderMode,
       halfRes,
@@ -86,6 +87,7 @@ export function N8AO({
     renderMode,
     halfRes,
     depthAwareUpsampling,
+    quality,
     effect,
     invalidate,
   ])
