@@ -1,5 +1,5 @@
 import { Effect, EffectPass } from 'postprocessing'
-import { use, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { use, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import type { Group } from 'three'
 import { disposePassWithoutEffects, EffectComposerContext, groupPasses } from './EffectComposer'
 import { readGroupChildren, updateIfChanged } from './util'
@@ -52,8 +52,9 @@ export function EffectGroup({ enabled = true, children, ref }: EffectGroupProps)
     requestRebuild()
   }, [pass, requestRebuild])
 
-  // Disposes the replaced pass, or the last one on unmount.
-  useLayoutEffect(() => {
+  // Disposes the replaced pass, or the last one on unmount. Not in a layout effect,
+  // those are also cleaned up when Suspense hides the group, and it keeps using the pass.
+  useEffect(() => {
     return () => {
       if (pass) disposePassWithoutEffects(pass)
     }
