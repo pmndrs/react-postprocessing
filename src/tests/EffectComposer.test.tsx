@@ -1,3 +1,4 @@
+import { createRoot } from '@react-three/fiber'
 import {
   BlendFunction,
   ColorAverageEffect,
@@ -1517,8 +1518,41 @@ describe('EffectComposer', () => {
       vi.spyOn(composer, 'render').mockImplementation(() => {})
       const frame = () => React.act(async () => store.getState().advance(performance.now()))
       await frame()
-      return { gl: store.getState().gl, composer, frame, setSize: vi.spyOn(composer, 'setSize') }
+      return { store, gl: store.getState().gl, composer, frame, setSize: vi.spyOn(composer, 'setSize') }
     }
+
+    it('keeps its own size when another canvas draws before its composer is created', async () => {
+      const { store: other } = await mountSized()
+      const { gl: otherGl } = other.getState()
+      otherGl.setSize(300, 200, false)
+
+      const ref = React.createRef<EffectComposerImpl>()
+      const secondRoot = createRoot({ ...otherGl.domElement })
+      await secondRoot.configure({ frameloop: 'never', size: { width: 800, height: 600, top: 0, left: 0 } })
+
+      // Layout effects run after render and before the effect that creates the composer
+      const DrawOther = () => {
+        React.useLayoutEffect(() => other.getState().advance(performance.now()), [])
+        return null
+      }
+
+      const store = await React.act(async () =>
+        secondRoot.render(
+          <>
+            <EffectComposer ref={ref}>
+              <WrappedEffectA />
+            </EffectComposer>
+            <DrawOther />
+          </>
+        )
+      )
+      const composer = await waitForComposer(ref)
+
+      expect(store.getState().gl.getSize(new THREE.Vector2()).toArray()).toEqual([800, 600])
+      expect([composer.inputBuffer.width, composer.inputBuffer.height]).toEqual([800, 600])
+
+      await React.act(async () => secondRoot.unmount())
+    })
 
     it('does not resize the composer on frames where nothing changed', async () => {
       const { frame, setSize } = await mountSized()

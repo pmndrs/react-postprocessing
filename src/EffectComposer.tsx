@@ -196,8 +196,6 @@ export const EffectComposer = /* @__PURE__ */ memo(function EffectComposer({
   const scene = _scene || defaultScene
   const camera = _camera || defaultCamera
 
-  gl.getSize(glSize)
-
   // useMemo can't own WebGL resources - React may discard it without cleanup.
   const [composerState, setComposerState] = useState<ComposerState | null>(null)
 
@@ -227,6 +225,8 @@ export const EffectComposer = /* @__PURE__ */ memo(function EffectComposer({
       }
     }
 
+    // Read here, not during render: glSize is shared, and another canvas can write its own size in between.
+    gl.getSize(glSize)
     effectComposer.setSize(glSize.width, glSize.height)
 
     const ownPasses = new Set(effectComposer.passes)
