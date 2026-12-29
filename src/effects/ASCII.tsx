@@ -1,7 +1,7 @@
 // From: https://github.com/emilwidlund/ASCII
 // https://twitter.com/emilwidlund/status/1652386482420609024
 
-import { Effect } from 'postprocessing'
+import { Effect, EffectAttribute } from 'postprocessing'
 import type { Ref } from 'react'
 import { CanvasTexture, Color, type ColorRepresentation, NearestFilter, RepeatWrapping, Texture, Uniform } from 'three'
 import { createEffectComponent } from '../createEffectComponent'
@@ -78,7 +78,7 @@ class ASCIIEffect extends Effect {
       ['uInvert', new Uniform(invert)],
     ])
 
-    super('ASCIIEffect', fragment, { uniforms })
+    super('ASCIIEffect', fragment, { attributes: EffectAttribute.CONVOLUTION, uniforms })
 
     this._font = font
     this._characters = characters
