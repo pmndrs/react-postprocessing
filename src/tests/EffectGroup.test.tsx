@@ -370,4 +370,41 @@ describe('EffectGroup', () => {
     expect(material().uniforms.cameraNear.value).toBeCloseTo(cameraB.near)
     expect(material().uniforms.cameraFar.value).toBeCloseTo(cameraB.far)
   })
+
+  it('keeps its effects after a child suspends again', async () => {
+    const composerRef = React.createRef<EffectComposerImpl>()
+    const groupRef = React.createRef<EffectPass>()
+    let load = () => {}
+    const loading = new Promise<void>((resolve) => (load = resolve))
+
+    function Loader({ promise }: { promise?: Promise<void> }) {
+      if (promise) React.use(promise)
+      return <WrappedEffectB />
+    }
+
+    const render = (promise?: Promise<void>) =>
+      root.render(
+        <React.Suspense fallback={null}>
+          <EffectComposer ref={composerRef}>
+            <EffectGroup ref={groupRef}>
+              <WrappedEffectA />
+              <Loader promise={promise} />
+            </EffectGroup>
+          </EffectComposer>
+        </React.Suspense>
+      )
+
+    await React.act(async () => render())
+    const composer = await waitForComposer(composerRef)
+    await waitForGroupPass(composer)
+
+    await React.act(async () => render(loading))
+    expect(groupRef.current).toBe(null)
+
+    await React.act(async () => load())
+    await waitUntil(() => groupRef.current !== null)
+
+    expect(composer.passes).toContain(groupRef.current)
+    expect((groupRef.current as unknown as { effects: Effect[] }).effects).toHaveLength(2)
+  })
 })
